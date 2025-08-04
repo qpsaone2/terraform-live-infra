@@ -25,13 +25,32 @@ provider "azurerm" {
 module "my_app_resource_group" {
   #source = "git::ssh://git@github.com:YOUR_GITHUB_USERNAME/terraform-modules.git//modules/simple-resource-group?ref=v1.0.0"
   # HTTPS 방식 (공개 저장소 또는 PAT 사용 시):
-  source = "git::https://github.com/qpsaone2/terraform-modules.git//modules/simple-resource-group?ref=v1.0.0"
+  source = "git::https://github.com/qpsaone2/terraform-modules.git//modules/simple-resource-group?ref=v1.0.1"
 
   # 모듈의 입력 변수에 값 전달
   resource_group_name = var.app_rg_name
   location            = var.app_rg_location
-  module_version      = "v1.0.0" # 모듈 버전을 명시적으로 전달 (모듈 태그와 일치)
+  module_version      = "v1.0.1" # 모듈 버전을 명시적으로 전달 (모듈 태그와 일치)
 }
+
+
+# --- 새로 추가할 'single-vm' 모듈 호출 (v1.0.2) ---
+module "my_single_vm" {
+  source = "git::https://github.com/qpsaone2/terraform-modules.git//modules/virtual-machine?ref=v1.0.2"
+
+  # 모듈의 입력 변수에 값 전달
+  # VM은 기존 리소스 그룹 모듈이 생성한 RG 안에 생성됩니다.
+  resource_group_name = module.my_app_resource_group.created_resource_group_name # 기존 RG 이름 사용
+  location            = module.my_app_resource_group.created_resource_group_location # 기존 RG 위치 사용
+  vm_name             = var.vm_name
+  vm_size             = var.vm_size
+  admin_username      = var.admin_username
+  public_ssh_key_path = var.public_ssh_key_path
+  web_server_port     = var.web_server_port
+  environment         = var.environment
+  module_version      = "v1.0.2" # 모듈 버전을 명시적으로 전달
+}
+
 
 # 모듈의 출력 값을 루트 모듈의 출력으로 다시 공개
 output "app_resource_group_id" {
@@ -42,4 +61,9 @@ output "app_resource_group_id" {
 output "app_resource_group_name" {
   description = "애플리케이션 리소스 그룹의 이름"
   value       = module.my_app_resource_group.created_resource_group_name
+}
+
+output "single_vm_public_ip" {
+  description = "배포된 단일 VM의 Public IP 주소"
+  value       = module.my_single_vm.vm_public_ip_address
 }
